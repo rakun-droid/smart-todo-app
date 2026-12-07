@@ -1,0 +1,12 @@
+{
+  "name": "smart-todo-app",
+  "version": "1.0.0",
+  "description": "Todo list cerdas dengan kategori & saran otomatis dari AI NVIDIA",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.0"
+  }
+}

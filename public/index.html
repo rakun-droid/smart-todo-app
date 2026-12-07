@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Todo App</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f4f8; min-height: 100vh; padding: 24px; }
+    .wrap { max-width: 560px; margin: 0 auto; }
+    h1 { color: #1a365d; margin-bottom: 4px; }
+    .sub { color: #718096; margin-bottom: 16px; font-size: 14px; }
+    .row { display: flex; gap: 8px; margin-bottom: 20px; }
+    input { flex: 1; padding: 12px; border: 2px solid #cbd5e0; border-radius: 8px; font-size: 15px; }
+    button { padding: 12px 18px; background: #3182ce; color: #fff; border: 0; border-radius: 8px; font-size: 15px; cursor: pointer; }
+    button:hover { background: #2b6cb0; }
+    .todo { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .todo.done .title { text-decoration: line-through; color: #a0aec0; }
+    .title { font-size: 15px; color: #2d3748; }
+    .badges { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 99px; font-weight: 600; }
+    .b-cat { background: #ebf8ff; color: #2b6cb0; }
+    .b-hi { background: #fed7d7; color: #c53030; }
+    .b-md { background: #feebc8; color: #c05621; }
+    .b-lo { background: #c6f6d5; color: #276749; }
+    .advice { margin-top: 6px; font-size: 12.5px; color: #718096; font-style: italic; }
+    .acts { margin-top: 8px; display: flex; gap: 10px; }
+    .acts a { font-size: 12px; color: #718096; cursor: pointer; text-decoration: underline; }
+    .empty { text-align: center; color: #a0aec0; padding: 32px 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>📝 Smart Todo</h1>
+    <p class="sub" id="status">Memuat…</p>
+    <div class="row">
+      <input id="inp" placeholder="Tulis todo… misal: belajar matematika bab 3" onkeydown="if(event.key==='Enter')add()">
+      <button onclick="add()">Tambah</button>
+    </div>
+    <div id="list"></div>
+  </div>
+  <script>
+    const API = '';
+    async function health() {
+      const h = await fetch(API + '/api/health').then(r => r.json());
+      document.getElementById('status').textContent = h.nvidia_configured
+        ? `🧠 AI aktif (${h.model.split('/').pop()}) — todo akan dianalisa otomatis`
+        : '⚠️ AI belum aktif — set NVIDIA_API_KEY lalu restart server';
+    }
+    async function load() {
+      const todos = await fetch(API + '/api/todos').then(r => r.json());
+      document.getElementById('list').innerHTML = todos.length ? todos.map(t => `
+        <div class="todo ${t.done ? 'done' : ''}">
+          <div class="title">${t.title.replace(/</g,'&lt;')}</div>
+          <div class="badges">
+            <span class="badge b-cat">${t.category}</span>
+            <span class="badge b-${t.priority.toLowerCase() === 'tinggi' ? 'hi' : t.priority.toLowerCase() === 'rendah' ? 'lo' : 'md'}">${t.priority}</span>
+          </div>
+          ${t.ai_advice ? `<div class="advice">💡 ${t.ai_advice.replace(/</g,'&lt;')}</div>` : ''}
+          <div class="acts">
+            <a onclick="toggle(${t.id})">${t.done ? 'Batal selesai' : 'Tandai selesai'}</a>
+            <a onclick="del(${t.id})">Hapus</a>
+          </div>
+        </div>`).join('') : '<div class="empty">Belum ada todo. Tambahkan satu! 🚀</div>';
+    }
+    async function add() {
+      const inp = document.getElementById('inp');
+      if (!inp.value.trim()) return;
+      inp.disabled = true;
+      await fetch(API + '/api/todos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: inp.value }) });
+      inp.value = ''; inp.disabled = false; inp.focus();
+      load();
+    }
+    async function toggle(id) { await fetch(API + `/api/todos/${id}`, { method: 'PATCH' }); load(); }
+    async function del(id) { await fetch(API + `/api/todos/${id}`, { method: 'DELETE' }); load(); }
+    health(); load();
+  </script>
+</body>
+</html>
